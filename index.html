@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A Christmas card for Impana and Unnati</title>
+<meta name="description" content="Tap a present under the tree to open your Christmas message.">
+<meta property="og:title" content="A Christmas card for Impana and Unnati">
+<meta property="og:description" content="Tap a present under the tree to open your Christmas message.">
+<style>
+html,body{margin:0;background:#04050c;color:#e9e4d4}
+body{padding:14px 8px 28px;box-sizing:border-box;font:16px/1.5 Georgia,'Times New Roman',serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<script>
+// Default card: 2 presents each for Impana and Unnati
+var CARD = (function(){
+  var q = new URLSearchParams(location.search);
+  var names = (q.get("to") || "").split(",").map(function(s){ return s.trim().slice(0, 40); })
+                                   .filter(Boolean).slice(0, 6);
+  var from = (q.get("from") || "").trim().slice(0, 60);
+  return {names: names.length ? names : ["Impana", "Unnati", "Impana", "Unnati"], sign: from ? "Love from " + from : "", from: from};
+})();
+</script>
+<div id="xtree">
+<style>
+#xtree{position:relative;max-width:760px;margin:0 auto;background:radial-gradient(ellipse at 50% 25%,#0e1533 0%,#060814 60%,#04050c 100%);border-radius:14px;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#xtree canvas{display:block;width:100%;touch-action:manipulation}
+#xtree .hint{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#f6d77a;font:600 14px/1.2 Menlo,Consolas,monospace;letter-spacing:.08em;pointer-events:none;text-shadow:0 0 8px rgba(255,200,80,.7);animation:xtp 2.2s ease-in-out infinite;transition:opacity .6s}
+#xtree .hint.gone{opacity:0!important;animation:none}
+@keyframes xtp{50%{opacity:.35}}
+#xtree .msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(3,5,12,.72);opacity:0;pointer-events:none;transition:opacity .5s;cursor:pointer;text-align:center;padding:0 16px}
+#xtree .msg.show{opacity:1;pointer-events:auto}
+#xtree .card{transform:scale(.6) translateY(20px);transition:transform .7s cubic-bezier(.2,1.5,.4,1)}
+#xtree .msg.show .card{transform:scale(1) translateY(0)}
+#xtree .l1{font:700 clamp(26px,6.5vw,50px)/1.1 Georgia,'Times New Roman',serif;color:#ffe08a;text-shadow:0 0 12px rgba(255,190,60,.9),0 0 30px rgba(255,150,40,.6)}
+#xtree .l2{margin-top:.2em;font:700 clamp(32px,8.5vw,66px)/1.1 Georgia,'Times New Roman',serif;color:#fff6dc;text-shadow:0 0 14px rgba(255,220,140,.95),0 0 40px rgba(255,170,60,.7)}
+#xtree .l3{margin-top:.8em;font:italic 400 clamp(15px,3.6vw,24px)/1.3 Georgia,serif;color:#ecdcb4}
+#xtree .l4{margin-top:1.8em;font:12px Menlo,Consolas,monospace;color:#8f97b3;letter-spacing:.12em}
+</style>
+<canvas></canvas>
+<div class="hint">tap a present &#127873;</div>
+<div class="msg"><div class="card">
+  <div class="l1">Merry Christmas,</div>
+  <div class="l2"></div>
+  <div class="l3"></div>
+  <div class="l4">tap to close</div>
+</div></div>
+<script>
+(function(){
+const root = document.getElementById("xtree");
+const cv = root.querySelector("canvas"), ctx = cv.getContext("2d");
+const hint = root.querySelector(".hint"), msg = root.querySelector(".msg");
+const NAMES = CARD.names, SIGN = CARD.sign;
+const COLS = 80, ROWS = 50, CX = 40.5;
+const R = Math.random, pick = s => s[(R() * s.length) | 0];
+const occ = new Uint8Array(COLS * ROWS);
+let cw = 8, chh = 14;
+
+function resize(){
+  const w = root.clientWidth || 700, dpr = window.devicePixelRatio || 1;
+  cw = w / COLS; chh = cw * 1.75;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(chh * ROWS * dpr);
+  cv.style.height = (chh * ROWS) + "px";
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.font = (chh * 0.9).toFixed(1) + "px Menlo, Consolas, 'DejaVu Sans Mono', 'Courier New', monospace";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+}
+const put = (c, x, y) => ctx.fillText(c, (x + 0.5) * cw, (y + 0.56) * chh);
+const rgba = (c, a) => "rgba(" + (c[0] | 0) + "," + (c[1] | 0) + "," + (c[2] | 0) + "," + a + ")";
+function glow(x, y, r, c, a){
+  const px = (x + 0.5) * cw, py = (y + 0.5) * chh, rr = r * cw;
+  const g = ctx.createRadialGradient(px, py, 0, px, py, rr);
+  g.addColorStop(0, rgba(c, a)); g.addColorStop(1, rgba(c, 0));
+  ctx.fillStyle = g; ctx.fillRect(px - rr, py - rr, rr * 2, rr * 2);
+}
+
+// ---------------- star ----------------
+const STAR = ["      #      ", "     ###     ", "#############", "  #########  ",
+              "   #######   ", "  ###   ###  ", " ##       ## "];
+const STAR_TOP = 2, star = [];
+STAR.forEach((row, r) => [...row].forEach((s, c) => {
+  if (s !== "#") return;
+  const x = 34 + c, y = STAR_TOP + r;
+  const d = Math.hypot((x - 40) / 2, y - 4.3);
+  star.push({x, y, d, c: "*"}); occ[y * COLS + x] = 1;
+}));
+
+// ---------------- tree ----------------
+const TOP = 9, BOT = 38, TIERS = 4, LEAF = "xXvVwW%&*+=~oo#";
+const tree = [];
+for (let y = TOP; y <= BOT; y++) {
+  const t = (y - TOP) / (BOT - TOP), tierLen = (BOT - TOP + 1) / TIERS;
+  const f = ((y - TOP) % tierLen) / tierLen;
+  const hw = 1 + t * 27 * (0.78 + 0.22 * f);
+  for (let x = 0; x < COLS; x++) {
+    const dx = Math.abs(x + 0.5 - CX);
+    if (dx > hw + (R() - 0.5) * 1.6) continue;
+    const edge = dx > hw - 2.5, r = R();
+    const type = r < (edge ? 0.2 : 0.06) ? 2 : r < (edge ? 0.27 : 0.14) ? 1 : 0;
+    const cell = {x, y, type, edge, ph: R() * 6.28, sp: 0.8 + R() * 2.4,
+      c: edge && R() < 0.3 ? pick(".-~+") : pick(LEAF),
+      hue: 105 + R() * 35, sat: 45 + R() * 30, lit: 34 + R() * 28};
+    if (type === 1) { cell.c = pick("@@O0"); cell.col = R() < 0.72 ? [235, 45, 60] : [255, 200, 70]; }
+    if (type === 2) { cell.c = pick("**o"); }
+    tree.push(cell); occ[y * COLS + x] = 1;
+  }
+}
+
+// ---------------- trunk ----------------
+const trunk = [];
+for (let y = 39; y <= 42; y++) for (let x = 38; x <= 42; x++) {
+  trunk.push({x, y, c: pick("HH|"), k: 0.7 + R() * 0.4}); occ[y * COLS + x] = 1;
+}
+
+// ---------------- presents ----------------
+const BOX_COL = [[205,40,55],[45,95,205],[140,65,185],[30,145,85],[215,150,40],[205,60,125]];
+const RIB = [[255,212,95],[255,212,95],[240,240,250],[255,212,95],[245,245,250],[255,225,140]];
+const SIZES = [[11,5],[11,5],[9,4],[9,4],[7,4],[7,4]];
+const names = NAMES.length ? NAMES : ["you"];
+const nBoxes = names.length === 1 ? 3 : Math.min(6, names.length);
+const boxes = [];
+let leftEdge = 37, rightEdge = 44;
+for (let i = 0; i < nBoxes; i++) {
+  const [w, h] = SIZES[i];
+  let x;
+  if (i % 2 === 0) { x = leftEdge - w; leftEdge = x - 1; } else { x = rightEdge; rightEdge = x + w + 1; }
+  boxes.push({x, w, h, top: 42 - h + 1, col: BOX_COL[i], rib: RIB[i], name: names[i % names.length],
+              open: 0, state: "closed", wob: R() * 6.28, hov: 0});
+  for (let y = 42 - h; y <= 42; y++) for (let xx = x; xx < x + w; xx++) occ[y * COLS + xx] = 1;
+}
+function boxRows(w, h){
+  const m = (w - 1) / 2, side = n => "=".repeat(n), rows = [];
+  const bow = Array(w).fill(" "); bow[m - 1] = "\\"; bow[m] = "*"; bow[m + 1] = "/";
+  rows.push(bow.join(""));
+  rows.push("+" + side(m - 1) + "#" + side(m - 1) + "+");
+  for (let k = 0; k < h - 3; k++) rows.push("|" + " ".repeat(m - 1) + "#" + " ".repeat(m - 1) + "|");
+  rows.push("+" + "-".repeat(m - 1) + "#" + "-".repeat(m - 1) + "+");
+  return rows;
+}
+boxes.forEach(b => b.rows = boxRows(b.w, b.h));
+
+// ---------------- sky, ground, snow ----------------
+const stars = [];
+for (let i = 0; i < 170; i++) {
+  const x = (R() * COLS) | 0, y = (R() * 40) | 0;
+  if (!occ[y * COLS + x]) stars.push({x, y, c: pick("..+*."), ph: R() * 6.28, sp: 0.6 + R() * 2.5});
+}
+const ground = [];
+for (let y = 28; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+  if (occ[y * COLS + x]) continue;
+  const p = y >= 43 ? 0.55 : 0.18;
+  if (R() < p) ground.push({x, y, c: pick(y >= 43 ? "-.-. ." : "-.-"), a: (y >= 43 ? 0.16 : 0.08) + R() * 0.18});
+}
+const snow = [];
+for (let i = 0; i < 75; i++) snow.push({x: R() * COLS, y: R() * ROWS, sp: 1 + R() * 3, ph: R() * 6.28, big: R()});
+let parts = [];
+
+// ---------------- interaction ----------------
+let hovered = null, active = null, msgOpen = false, T = 0, last = 0;
+function boxAt(ev){
+  const r = cv.getBoundingClientRect();
+  const x = (ev.clientX - r.left) / r.width * COLS, y = (ev.clientY - r.top) / r.height * ROWS;
+  for (const b of boxes) if (x >= b.x - 0.6 && x <= b.x + b.w + 0.6 && y >= b.top - 0.8 && y <= b.top + b.h + 0.4) return b;
+  return null;
+}
+cv.addEventListener("pointermove", e => { hovered = boxAt(e); cv.style.cursor = hovered ? "pointer" : "default"; });
+cv.addEventListener("pointerleave", () => { hovered = null; });
+cv.addEventListener("click", e => {
+  const b = boxAt(e);
+  if (!b || msgOpen || b.state !== "closed") return;
+  b.state = "opening"; b.shown = false; active = b;
+  hint.classList.add("gone");
+  burst(b, 70);
+});
+msg.addEventListener("click", () => {
+  msg.classList.remove("show"); msgOpen = false;
+  if (active) active.state = "closing";
+});
+function burst(b, n){
+  const cx = b.x + b.w / 2, cy = b.top + 1;
+  const cols = [[255,220,110],[255,250,230],[255,90,90],[120,230,140],[255,200,70]];
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + (R() - 0.5) * 2.2, s = 6 + R() * 14;
+    parts.push({x: cx + (R() - 0.5) * 2, y: cy, vx: Math.cos(a) * s * 1.8, vy: Math.sin(a) * s,
+                age: 0, life: 0.9 + R() * 1.2, c: pick("**+.o"), col: pick(cols)});
+  }
+}
+function showMsg(b){
+  root.querySelector(".l2").textContent = b.name;
+  const l3 = root.querySelector(".l3");
+  l3.textContent = SIGN; l3.style.display = SIGN ? "" : "none";
+  msg.classList.add("show"); msgOpen = true;
+}
+
+// ---------------- draw ----------------
+function draw(dt){
+  ctx.clearRect(0, 0, cw * COLS, chh * ROWS);
+
+  for (const s of stars) {
+    const tw = 0.5 + 0.5 * Math.sin(T * s.sp + s.ph);
+    ctx.fillStyle = "rgba(220,226,255," + (0.12 + 0.6 * tw).toFixed(2) + ")"; put(s.c, s.x, s.y);
+  }
+  for (const g of ground) { ctx.fillStyle = "rgba(150,165,205," + g.a.toFixed(2) + ")"; put(g.c, g.x, g.y); }
+
+  // tree
+  for (const c of tree) {
+    if (c.type === 0) {
+      if (R() < 0.035) c.c = c.edge && R() < 0.3 ? pick(".-~+") : pick(LEAF);
+      const wave = Math.max(0, Math.sin(T * 1.4 - c.y * 0.3 + c.x * 0.04));
+      ctx.fillStyle = "hsl(" + c.hue.toFixed(0) + "," + c.sat.toFixed(0) + "%," + (c.lit + 12 * wave).toFixed(0) + "%)";
+    } else if (c.type === 1) {
+      const b = 0.7 + 0.3 * Math.sin(T * c.sp + c.ph);
+      ctx.fillStyle = rgba([c.col[0] * b, c.col[1] * b, c.col[2] * b], 1);
+    } else {
+      c.b = 0.25 + 0.75 * Math.max(0, Math.sin(T * c.sp + c.ph));
+      ctx.fillStyle = rgba([255, 225 + 30 * c.b, 160 + 90 * c.b], (0.45 + 0.55 * c.b).toFixed(2));
+    }
+    put(c.c, c.x, c.y);
+  }
+  // trunk
+  for (const t of trunk) { ctx.fillStyle = rgba([170 * t.k, 100 * t.k, 55 * t.k], 1); put(t.c, t.x, t.y); }
+  // star
+  const sp = 0.75 + 0.25 * Math.sin(T * 2.2);
+  for (const s of star) {
+    if (R() < 0.08) s.c = s.d < 1.5 ? pick("@@#") : s.d < 3 ? pick("##@*") : pick("**#");
+    const k = Math.max(0.55, 1 - s.d * 0.07) * sp;
+    ctx.fillStyle = rgba([255, 215 + 40 * k, 90 + 110 * k], 1); put(s.c, s.x, s.y);
+  }
+
+  // presents
+  for (const b of boxes) {
+    b.hov += ((b === hovered && b.state === "closed" ? 1 : 0) - b.hov) * Math.min(1, dt * 10);
+    if (b.state === "opening") {
+      b.open = Math.min(1, b.open + dt / 0.6);
+      if (b.open > 0.55 && !b.shown) { b.shown = true; showMsg(b); }
+    } else if (b.state === "closing") {
+      b.open = Math.max(0, b.open - dt / 0.45);
+      if (b.open === 0) b.state = "closed";
+    }
+    if (b.state === "opening" && msgOpen && R() < 0.5) burst(b, 2);
+    if (msgOpen && b === active && R() < 0.4) burst(b, 1);
+    const e = 1 - Math.pow(1 - b.open, 3);
+    const hop = b.state === "closed" ? Math.pow(Math.max(0, Math.sin(T * 1.3 + b.wob)), 14) * 0.35 + b.hov * 0.25 : 0;
+    const lift = e * 3.2 + hop, shift = e * 2.5 * (b.x < 40 ? -1 : 1);
+    const k = 1 + b.hov * 0.3;
+    const body = [b.col[0] * 0.72 * k, b.col[1] * 0.72 * k, b.col[2] * 0.72 * k];
+    const lidc = [b.col[0] * k, b.col[1] * k, b.col[2] * k];
+    const edgec = [Math.min(255, b.col[0] * 1.5 + 40), Math.min(255, b.col[1] * 1.5 + 40), Math.min(255, b.col[2] * 1.5 + 40)];
+    if (b.open > 0) glow(b.x + b.w / 2 - 0.5, b.top + 1.5, b.w * 0.9, [255, 205, 100], 0.5 * e);
+    b.rows.forEach((row, r) => {
+      const isLid = r <= 1;
+      const y = b.top + r - (isLid ? lift : hop), xo = isLid ? shift : 0;
+      if (r >= 1) {
+        ctx.fillStyle = rgba(isLid ? lidc : body, 1);
+        ctx.fillRect((b.x + xo) * cw, y * chh, b.w * cw, chh + 0.5);
+      }
+      [...row].forEach((s, c) => {
+        if (s === " ") return;
+        ctx.fillStyle = (s === "#" || s === "*" || s === "\\" || s === "/") ? rgba(b.rib, 1) : rgba(edgec, 1);
+        put(s === "#" ? "|" : s, b.x + c + xo, y);
+      });
+    });
+  }
+
+  // particles
+  parts = parts.filter(p => (p.age += dt) < p.life);
+  for (const p of parts) {
+    p.vx *= Math.exp(-1.5 * dt); p.vy = p.vy * Math.exp(-1.5 * dt) + 9 * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    const a = 1 - p.age / p.life;
+    ctx.fillStyle = rgba(p.col, a.toFixed(2)); put(p.c, p.x | 0, p.y | 0);
+  }
+
+  // bloom
+  ctx.globalCompositeOperation = "lighter";
+  glow(40, 4.5, 10 * sp, [255, 200, 90], 0.32);
+  glow(40, 4.3, 4, [255, 240, 200], 0.35 * sp);
+  for (const c of tree) if (c.type === 2 && c.b > 0.3) glow(c.x, c.y, 2.8, [255, 205, 120], 0.42 * c.b);
+  for (const c of tree) if (c.type === 1) glow(c.x, c.y, 1.5, c.col, 0.16);
+  for (const p of parts) if (R() < 0.5) glow(p.x | 0, p.y | 0, 1.4, p.col, 0.25 * (1 - p.age / p.life));
+  ctx.globalCompositeOperation = "source-over";
+
+  // snow
+  for (const f of snow) {
+    f.y += f.sp * dt; f.x += Math.sin(T * 0.7 + f.ph) * 0.8 * dt;
+    if (f.y >= ROWS) { f.y = -1; f.x = R() * COLS; }
+    ctx.fillStyle = "rgba(235,240,255," + (0.35 + 0.45 * f.big).toFixed(2) + ")";
+    put(f.big > 0.8 ? "*" : ".", ((f.x % COLS) + COLS) % COLS | 0, f.y | 0);
+  }
+}
+function frame(ts){
+  requestAnimationFrame(frame);
+  if (ts - last < 33) return;
+  const dt = Math.min(0.1, (ts - last) / 1000 || 0.033); last = ts; T += dt;
+  draw(dt);
+}
+resize();
+window.addEventListener("resize", resize);
+requestAnimationFrame(frame);
+})();
+</script>
+</div>
+
+
+</body>
+</html>
