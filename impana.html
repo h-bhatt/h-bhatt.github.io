@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A Christmas card for Impana</title>
+<meta name="claude:search" content="An animated 3D Christmas tree made of glowing text characters that slowly spins, with red baubles, a spiral of gold lights, a bright star and falling snow. Tap a wrapped present under the tree to open it and reveal a Merry Christmas message. An interactive ASCII-art Christmas card.">
+<meta name="description" content="Tap a present under the tree to open your Christmas message.">
+<meta property="og:title" content="A Christmas card for Impana">
+<meta property="og:description" content="Tap a present under the tree to open your Christmas message.">
+<style>
+html,body{margin:0;background:#04050c}
+body{padding:14px 8px 24px;box-sizing:border-box}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#xtree{position:relative;max-width:760px;margin:0 auto;background:radial-gradient(ellipse at 50% 25%,#0e1533 0%,#060814 60%,#04050c 100%);border-radius:14px;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#xtree canvas{display:block;width:100%;touch-action:manipulation}
+#xtree .hint{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#f6d77a;font:600 14px/1.2 Menlo,Consolas,monospace;letter-spacing:.08em;pointer-events:none;text-shadow:0 0 8px rgba(255,200,80,.7);animation:xtp 2.2s ease-in-out infinite;transition:opacity .6s}
+#xtree .hint.gone{opacity:0!important;animation:none}
+@keyframes xtp{50%{opacity:.35}}
+#xtree .msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(3,5,12,.72);opacity:0;pointer-events:none;transition:opacity .5s;cursor:pointer;text-align:center;padding:0 16px}
+#xtree .msg.show{opacity:1;pointer-events:auto}
+#xtree .card{transform:scale(.6) translateY(20px);transition:transform .7s cubic-bezier(.2,1.5,.4,1)}
+#xtree .msg.show .card{transform:scale(1) translateY(0)}
+#xtree .l1{font:700 clamp(26px,6.5vw,50px)/1.1 Georgia,'Times New Roman',serif;color:#ffe08a;text-shadow:0 0 12px rgba(255,190,60,.9),0 0 30px rgba(255,150,40,.6)}
+#xtree .l2{margin-top:.2em;font:700 clamp(32px,8.5vw,66px)/1.1 Georgia,'Times New Roman',serif;color:#fff6dc;text-shadow:0 0 14px rgba(255,220,140,.95),0 0 40px rgba(255,170,60,.7)}
+#xtree .l3{margin-top:.8em;font:italic 400 clamp(15px,3.6vw,24px)/1.3 Georgia,serif;color:#ecdcb4}
+#xtree .l4{margin-top:1.8em;font:12px Menlo,Consolas,monospace;color:#8f97b3;letter-spacing:.12em}
+
+
+#xtree .open{margin-top:1.4em;font:600 16px/1 Menlo,Consolas,monospace;color:#1a1306;background:linear-gradient(#ffeab0,#f2c14e);border:0;border-radius:999px;padding:14px 26px;min-height:44px;cursor:pointer;box-shadow:0 0 26px rgba(255,200,80,.65);letter-spacing:.03em}
+#xtree .open:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#letter{position:fixed;inset:0;z-index:50;display:none;overflow:hidden;transition:opacity .6s;background:#020617}
+#letter.on{display:block}
+#letter canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#letter .wrap{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;padding:0 12px 14px;box-sizing:border-box;transition:transform .6s cubic-bezier(.3,.8,.3,1),opacity .6s}
+#letter .wrap.away{transform:translateY(115%);opacity:0;pointer-events:none}
+@media (min-width:760px){#letter .wrap{justify-content:flex-start;padding:0 28px 28px}}
+#letter .paper{position:relative;max-width:420px;width:100%;max-height:36vh;overflow-y:auto;text-align:center;color:#f7f1e3;font:15.5px/1.6 Georgia,'Times New Roman',serif;padding:16px 18px 14px;border-radius:18px;background:rgba(6,8,30,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);box-shadow:0 8px 30px rgba(0,0,0,.35);box-sizing:border-box}
+#letter h1{font:700 clamp(22px,5.5vw,30px)/1.15 Georgia,'Times New Roman',serif;color:#ffe08a;margin:4px 0 .6em;text-shadow:0 0 14px rgba(255,200,90,.7)}
+#letter p{margin:0 0 .8em;opacity:0;transform:translateY(10px);transition:opacity 1.2s,transform 1.2s}
+#letter p.in{opacity:1;transform:none}
+#letter .sign{font-style:italic;color:#ffe9b0;margin-top:1em;font-size:17px}
+#letter .back{margin-top:.8em;background:rgba(0,0,0,.25);border:1px solid rgba(255,230,170,.5);color:#ffe9b0;font:13px Menlo,Consolas,monospace;border-radius:999px;padding:10px 16px;min-height:44px;cursor:pointer;opacity:0;transition:opacity 1s}
+#letter .back.in{opacity:1}
+#letter .hide{position:absolute;top:6px;right:8px;background:none;border:0;color:#cfd3ea;font:12px Menlo,Consolas,monospace;padding:12px 10px;min-height:44px;cursor:pointer;opacity:.8}
+#letter .show{position:absolute;left:50%;bottom:16px;transform:translate(-50%,30px);opacity:0;pointer-events:none;background:rgba(6,8,30,.6);border:1px solid rgba(255,230,170,.55);color:#ffe9b0;font:14px Menlo,Consolas,monospace;border-radius:999px;padding:12px 20px;min-height:44px;cursor:pointer;transition:opacity .5s,transform .5s;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+#letter .show.in{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
+</style>
+</head>
+<body>
+<div id="xtree">
+<canvas></canvas>
+<div class="hint">tap a present &#127873;</div>
+<div class="msg"><div class="card">
+  <div class="l1">Merry Christmas,</div>
+  <div class="l2"></div>
+  <div class="l3"></div>
+  <button class="open" type="button">Open your message &#9993;</button>
+  <div class="l4">tap outside to close</div>
+</div></div>
+</div>
+<script>
+{
+// ---------------- settings ----------------
+const PRESENTS = ["Impana", "Impana"];
+const SIGN = "Love, HB";
+const SPIN = 0.4;                                          // rotation speed (radians per second)
+
+const root = document.getElementById("xtree");
+const cv = root.querySelector("canvas"), ctx = cv.getContext("2d");
+const hint = root.querySelector(".hint"), msg = root.querySelector(".msg");
+const COLS = 80, ROWS = 52, CX = 40, BASE = 38;
+const SY = 15, SX = SY * 1.75, D = 5, TILT = 0.28;
+const H3 = 2.0, Y0 = 0.24, RB = 0.98, TIERS = 4, KN = 0.45;
+const R = Math.random, pick = s => s[(R() * s.length) | 0];
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const norm = v => { const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; };
+const LIGHT = norm([-0.85, 0.95, 0.15]);                      // sun from upper left, slightly in front
+let cw = 8, chh = 14;
+
+function resize(){
+  const w = root.clientWidth || 700, dpr = window.devicePixelRatio || 1;
+  cw = w / COLS; chh = cw * 1.75;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(chh * ROWS * dpr);
+  cv.style.height = (chh * ROWS) + "px";
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.font = "bold " + (chh * 0.9).toFixed(1) + "px Menlo, Consolas, 'DejaVu Sans Mono', 'Courier New', monospace";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+}
+const put = (c, x, y) => ctx.fillText(c, (x + 0.5) * cw, (y + 0.56) * chh);
+const rgb = (c, a = 1) => "rgba(" + (clamp(c[0], 0, 255) | 0) + "," + (clamp(c[1], 0, 255) | 0) + "," + (clamp(c[2], 0, 255) | 0) + "," + a + ")";
+const mul = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
+function glow(x, y, r, c, a){
+  const px = (x + 0.5) * cw, py = (y + 0.5) * chh, rr = r * cw;
+  const g = ctx.createRadialGradient(px, py, 0, px, py, rr);
+  g.addColorStop(0, rgb(c, a)); g.addColorStop(1, rgb(c, 0));
+  ctx.fillStyle = g; ctx.fillRect(px - rr, py - rr, rr * 2, rr * 2);
+}
+function poly(pts, col){
+  ctx.fillStyle = col; ctx.beginPath();
+  pts.forEach(([x, y], i) => i ? ctx.lineTo(x * cw, y * chh) : ctx.moveTo(x * cw, y * chh));
+  ctx.closePath(); ctx.fill();
+}
+
+// ---------------- tree shape and lighting ----------------
+function radiusAt(y){
+  const t = (y - Y0) / (H3 - Y0), f = (t * TIERS) % 1;
+  return RB * (1 - t) * (1 - 0.24 * f) + 0.02;
+}
+function insideTree(x, y, z){
+  const h = Math.hypot(x, z);
+  if (y >= Y0 && y <= H3) return h < radiusAt(y) - 0.01;
+  return y >= 0 && y < Y0 + 0.04 && h < 0.12;
+}
+function blocked(p, L){
+  for (let s = 0.04; s < 4; s += 0.035) {
+    const x = p[0] + L[0] * s, y = p[1] + L[1] * s, z = p[2] + L[2] * s;
+    if (y > H3 + 0.05) return false;
+    if (insideTree(x, y, z)) return true;
+  }
+  return false;
+}
+// Because the tree is round, light and shadow depend only on height and on the angle
+// seen from the camera, so they are worked out once in a table.
+const NY = 90, NA = 120, LUM = new Float32Array(NY * NA);
+for (let yi = 0; yi < NY; yi++) {
+  const y = Y0 + (H3 - Y0) * (yi + 0.5) / NY;
+  const f = (((y - Y0) / (H3 - Y0)) * TIERS) % 1, ao = 1 - 0.5 * f * f;   // darker under each tier
+  const r = radiusAt(y) * 0.97;
+  for (let ai = 0; ai < NA; ai++) {
+    const a = (ai + 0.5) / NA * 2 * Math.PI - Math.PI;
+    const n = norm([Math.cos(a), KN, Math.sin(a)]);
+    const diff = Math.max(0, n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2]);
+    const p = [r * Math.cos(a) + n[0] * 0.03, y + n[1] * 0.03, r * Math.sin(a) + n[2] * 0.03];
+    const sh = diff > 0 && blocked(p, LIGHT) ? 0.18 : 1;
+    LUM[yi * NA + ai] = 0.15 + 0.85 * diff * sh * ao;
+  }
+}
+const lumAt = (y, a) => LUM[clamp(((y - Y0) / (H3 - Y0) * NY) | 0, 0, NY - 1) * NA + clamp(((a + Math.PI) / (2 * Math.PI) * NA) | 0, 0, NA - 1)];
+
+// ---------------- tree particles ----------------
+const RAMP = ".:-~=+*xvXV#%&@W";
+const P = [];
+for (let i = 0; i < 7000; i++) {
+  const y = Y0 + (H3 - Y0) * (1 - Math.sqrt(R()));
+  const a = R() * 6.2832, rr = radiusAt(y) * (0.93 + 0.07 * R());
+  const r = R(), type = r < 0.075 ? 2 : r < 0.14 ? 1 : 0;
+  P.push({x: Math.cos(a) * rr, y, z: Math.sin(a) * rr, rr, type, j: 0,
+          col: R() < 0.8 ? [255, 50, 65] : [255, 200, 60], c: pick("**o"),
+          hue: 112 + R() * 26, ph: R() * 6.28, sp: 0.8 + R() * 2.6});
+}
+for (let k = 0; k < 110; k++) {                            // spiral garland of gold lights
+  const y = Y0 + (H3 - Y0) * 0.97 * k / 110, a = (k / 110) * 5 * 6.2832, rr = radiusAt(y) * 1.04;
+  P.push({x: Math.cos(a) * rr, y, z: Math.sin(a) * rr, rr, type: 3, k, c: "*"});
+}
+for (let i = 0; i < 260; i++) {                            // trunk
+  const a = R() * 6.2832, y = R() * (Y0 + 0.04);
+  P.push({x: Math.cos(a) * 0.11, y, z: Math.sin(a) * 0.11, rr: 0.11, type: 4, c: pick("HH|"), k: 0.8 + R() * 0.3});
+}
+const zbuf = new Float32Array(COLS * ROWS), win = new Int32Array(COLS * ROWS);
+
+// ---------------- snowy ground with the tree's shadow ----------------
+const ground = [];
+for (let row = 22; row < ROWS; row++) {
+  const rr = (row + 0.5 - BASE) / (TILT * SY);
+  if (D + rr <= 0) continue;
+  const z = rr * D / (D + rr);
+  if (z < -4.5) continue;
+  const sc = D / (D - z), fade = clamp((z + 4.5) / 4.5, 0, 1) ** 2;
+  for (let col = 0; col < COLS; col++) {
+    const x = (col + 0.5 - CX) / (SX * sc);
+    let sh = 0;
+    for (const j of [[0, 0, 0], [0.06, 0, 0.04], [-0.05, 0, -0.05]]) if (blocked([x, 0.001, z], norm([LIGHT[0] + j[0], LIGHT[1], LIGHT[2] + j[2]]))) sh += 1 / 3;
+    const b = (0.42 + 0.2 * R()) * (1 - 0.88 * sh) * (0.08 + 0.92 * fade);
+    const c = b > 0.42 ? pick(":-") : b > 0.26 ? pick("-..") : b > 0.1 ? "." : "";
+    if (c) ground.push({x: col, y: row, c, b});
+  }
+}
+
+// ---------------- star ----------------
+const STAR = ["      #      ", "     ###     ", "#############", "  #########  ",
+              "   #######   ", "  ###   ###  ", " ##       ## "];
+const STAR_TOP = BASE - Math.round((H3 + 0.2) * SY) - 3, star = [];
+STAR.forEach((row, r) => [...row].forEach((s, c) => {
+  if (s === "#") star.push({dx: c - 6, y: STAR_TOP + r, d: Math.hypot((c - 6) / 2, r - 2.3), c: "*"});
+}));
+
+// ---------------- presents ----------------
+const BOX_COL = [[215,45,60],[50,105,225],[150,70,200],[30,160,95]];
+const RIB = [[255,215,100],[255,215,100],[245,245,255],[255,215,100]];
+const SLOTS = [[25, 10, 5, 45], [45, 10, 5, 45], [12, 9, 4, 44], [59, 9, 4, 44]];  // x, w, h, bottom row
+const DX = 1.8, DY = 0.9;                                  // depth of the boxes on screen
+const boxes = PRESENTS.slice(0, 4).map((name, i) => {
+  const [x, w, h, bot] = SLOTS[i];
+  return {x, w, h, top: bot - h + 1, bot, col: BOX_COL[i], rib: RIB[i], name, open: 0, state: "closed", wob: R() * 6.28, hov: 0};
+});
+function drawBox(b, dt){
+  b.hov += ((b === hovered && b.state === "closed" ? 1 : 0) - b.hov) * Math.min(1, dt * 10);
+  if (b.state === "opening") {
+    b.open = Math.min(1, b.open + dt / 0.6);
+    if (b.open > 0.55 && !b.shown) { b.shown = true; showMsg(b); }
+  } else if (b.state === "closing") {
+    b.open = Math.max(0, b.open - dt / 0.45);
+    if (b.open === 0) b.state = "closed";
+  }
+  if (msgOpen && b === active && R() < 0.4) burst(b, 1);
+  const e = 1 - Math.pow(1 - b.open, 3);
+  const hop = b.state === "closed" ? Math.pow(Math.max(0, Math.sin(T * 1.3 + b.wob)), 14) * 0.35 + b.hov * 0.25 : 0;
+  const lift = e * 3.2 + hop, sh = e * 2.5 * (b.x < CX ? -1 : 1), k = 1 + b.hov * 0.25;
+  const x = b.x, w = b.w, y0 = b.top + 2 - hop, y1 = b.bot + 1 - hop, ly = b.top + 1 - lift;
+  // shadow on the snow, thrown to the right
+  poly([[x + 0.3, b.bot + 1], [x + w + DX + 3.5, b.bot + 1], [x + w + DX + 5, b.bot + 0.2], [x + DX + 1.5, b.bot + 0.2]], "rgba(0,0,8,0.55)");
+  // body: front face, dark right side
+  poly([[x + w, y0], [x + w + DX, y0 - DY], [x + w + DX, y1 - DY], [x + w, y1]], rgb(mul(b.col, 0.42 * k)));
+  ctx.fillStyle = rgb(mul(b.col, 0.85 * k)); ctx.fillRect(x * cw, y0 * chh, w * cw, (y1 - y0) * chh);
+  ctx.fillStyle = rgb(b.rib); ctx.fillRect((x + w / 2 - 0.18) * cw, y0 * chh, 0.36 * cw, (y1 - y0) * chh);
+  poly([[x + w, y0 + (y1 - y0) / 2 - 0.18], [x + w + DX, y0 + (y1 - y0) / 2 - 0.18 - DY], [x + w + DX, y0 + (y1 - y0) / 2 + 0.18 - DY], [x + w, y0 + (y1 - y0) / 2 + 0.18]], rgb(mul(b.rib, 0.6)));
+  if (b.open > 0) glow(x + w / 2, y0, w * 0.9, [255, 205, 100], 0.6 * e);
+  // lid: bright top, front strip, dark side
+  const lx = x - 0.3 + sh, lw = w + 0.6;
+  poly([[lx, ly], [lx + DX, ly - DY], [lx + lw + DX, ly - DY], [lx + lw, ly]], rgb(mul(b.col, 1.3 * k)));
+  poly([[lx + lw, ly], [lx + lw + DX, ly - DY], [lx + lw + DX, ly + 1 - DY], [lx + lw, ly + 1]], rgb(mul(b.col, 0.5 * k)));
+  ctx.fillStyle = rgb(mul(b.col, 1.0 * k)); ctx.fillRect(lx * cw, ly * chh, lw * cw, chh);
+  ctx.fillStyle = rgb(b.rib);
+  ctx.fillRect((x + w / 2 - 0.18 + sh) * cw, ly * chh, 0.36 * cw, chh);
+  poly([[lx + lw / 2 - 0.2, ly], [lx + lw / 2 - 0.2 + DX, ly - DY], [lx + lw / 2 + 0.2 + DX, ly - DY], [lx + lw / 2 + 0.2, ly]], rgb(b.rib));
+  // bow and outline characters
+  ctx.fillStyle = rgb(b.rib);
+  put("\\", lx + lw / 2 + DX / 2 - 1.5, ly - 1.25); put("*", lx + lw / 2 + DX / 2 - 0.5, ly - 1.3); put("/", lx + lw / 2 + DX / 2 + 0.5, ly - 1.25);
+  const edge = rgb(b.col.map(v => v * 1.5 + 50));
+  ctx.fillStyle = edge;
+  for (let r = Math.ceil(y0); r < y1 - 0.5; r++) { put("|", x, r - 0.05); put("|", x + w - 1, r - 0.05); }
+}
+
+// ---------------- sky + snow ----------------
+const stars = [];
+for (let i = 0; i < 190; i++) stars.push({x: (R() * COLS) | 0, y: (R() * 26) | 0, c: pick("..+*."), ph: R() * 6.28, sp: 0.6 + R() * 2.5});
+const snow = [];
+for (let i = 0; i < 80; i++) snow.push({x: R() * COLS, y: R() * ROWS, sp: 1 + R() * 3, ph: R() * 6.28, big: R()});
+let parts = [];
+
+// ---------------- interaction ----------------
+let hovered = null, active = null, msgOpen = false, T = 0, last = 0;
+function boxAt(ev){
+  const r = cv.getBoundingClientRect();
+  const x = (ev.clientX - r.left) / r.width * COLS, y = (ev.clientY - r.top) / r.height * ROWS;
+  for (const b of boxes) if (x >= b.x - 0.6 && x <= b.x + b.w + DX + 0.6 && y >= b.top - 1 && y <= b.bot + 1.4) return b;
+  return null;
+}
+cv.addEventListener("pointermove", e => { hovered = boxAt(e); cv.style.cursor = hovered ? "pointer" : "default"; });
+cv.addEventListener("pointerleave", () => { hovered = null; });
+cv.addEventListener("click", e => {
+  const b = boxAt(e);
+  if (!b || msgOpen || b.state !== "closed") return;
+  b.state = "opening"; b.shown = false; active = b;
+  hint.classList.add("gone");
+  burst(b, 80);
+});
+window.closeCard = () => { msg.classList.remove("show"); msgOpen = false; if (active) active.state = "closing"; };
+msg.addEventListener("click", e => { if (!e.target.closest(".open")) window.closeCard(); });
+function burst(b, n){
+  const cx = b.x + b.w / 2, cy = b.top + 1;
+  const cols = [[255,225,120],[255,252,235],[255,90,90],[130,240,150],[255,205,80]];
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + (R() - 0.5) * 2.2, s = 6 + R() * 14;
+    parts.push({x: cx + (R() - 0.5) * 2, y: cy, vx: Math.cos(a) * s * 1.8, vy: Math.sin(a) * s,
+                age: 0, life: 0.9 + R() * 1.2, c: pick("**+.o"), col: pick(cols)});
+  }
+}
+function showMsg(b){
+  root.querySelector(".l2").textContent = b.name;
+  root.querySelector(".l3").textContent = SIGN;
+  msg.classList.add("show"); msgOpen = true;
+}
+
+// ---------------- draw ----------------
+function draw(dt){
+  ctx.clearRect(0, 0, cw * COLS, chh * ROWS);
+  for (const s of stars) {
+    const tw = 0.5 + 0.5 * Math.sin(T * s.sp + s.ph);
+    ctx.fillStyle = "rgba(225,230,255," + (0.15 + 0.65 * tw).toFixed(2) + ")"; put(s.c, s.x, s.y);
+  }
+  for (const g of ground) { ctx.fillStyle = rgb([185 * g.b * 1.15, 200 * g.b * 1.15, 240 * g.b * 1.15]); put(g.c, g.x, g.y); }
+
+  // spin the tree and keep only the nearest point in each character cell
+  const rot = T * SPIN, cr = Math.cos(rot), sr = Math.sin(rot);
+  zbuf.fill(-1e9); win.fill(-1);
+  for (let i = 0; i < P.length; i++) {
+    const p = P[i];
+    const xr = p.x * cr - p.z * sr, zr = p.x * sr + p.z * cr, sc = D / (D - zr);
+    p.xr = xr; p.zr = zr;
+    p.px = CX + xr * SX * sc; p.py = BASE - (p.y - zr * TILT) * SY * sc;
+    const ix = p.px | 0, iy = p.py | 0;
+    if (ix < 0 || ix >= COLS || iy < 0 || iy >= ROWS) continue;
+    const idx = iy * COLS + ix;
+    if (zr > zbuf[idx]) { zbuf[idx] = zr; win[idx] = i; }
+  }
+  for (let idx = 0; idx < win.length; idx++) {
+    const i = win[idx];
+    if (i < 0) continue;
+    const p = P[i], x = idx % COLS, y = (idx / COLS) | 0;
+    p.vis = T;
+    const ang = Math.atan2(p.zr, p.xr);
+    if (p.type === 0) {
+      const lum = lumAt(p.y, ang);
+      if (R() < 0.05) p.j = (R() * 3 | 0) - 1;
+      const ci = clamp(Math.round(lum * (RAMP.length - 1)) + p.j, 0, RAMP.length - 1);
+      ctx.fillStyle = "hsl(" + (p.hue - lum * 14).toFixed(0) + ",78%," + (5 + 62 * lum).toFixed(0) + "%)";
+      put(RAMP[ci], x, y);
+    } else if (p.type === 1) {
+      const lum = lumAt(p.y, ang), b = 0.22 + 0.95 * lum;
+      const spec = lum > 0.72;
+      ctx.fillStyle = rgb(spec ? [255, 215, 215] : mul(p.col, b));
+      put(spec ? "@" : lum > 0.35 ? "O" : "0", x, y);
+    } else if (p.type === 2) {
+      p.b = 0.3 + 0.7 * Math.max(0, Math.sin(T * p.sp + p.ph));
+      ctx.fillStyle = rgb([255, 230 + 25 * p.b, 170 + 85 * p.b], (0.4 + 0.6 * p.b).toFixed(2)); put(p.c, x, y);
+    } else if (p.type === 3) {
+      p.b = 0.35 + 0.65 * Math.max(0, Math.sin(T * 4 - p.k * 0.6));
+      ctx.fillStyle = rgb([255, 200 + 50 * p.b, 80 + 120 * p.b], (0.45 + 0.55 * p.b).toFixed(2)); put(p.c, x, y);
+    } else {
+      const lum = 0.15 + 0.85 * Math.max(0, Math.cos(ang) * LIGHT[0] + Math.sin(ang) * LIGHT[2] + 0.25);
+      ctx.fillStyle = rgb([200 * p.k * lum, 120 * p.k * lum, 65 * p.k * lum]); put(p.c, x, y);
+    }
+  }
+
+  // star: spins with the tree, brightest when it faces you
+  const sp = 0.85 + 0.15 * Math.sin(T * 2.2), face = Math.cos(rot), fk = 0.45 + 0.55 * Math.abs(face);
+  for (const s of star) {
+    if (R() < 0.08) s.c = s.d < 1.5 ? pick("@@#") : s.d < 3 ? pick("##@*") : pick("**#");
+    const k = Math.max(0.6, 1 - s.d * 0.06) * sp * fk * (face < 0 ? 0.85 : 1);
+    ctx.fillStyle = rgb([255 * Math.min(1, k + 0.2), 215 * k + 30, 110 * k]);
+    put(s.c, Math.round(CX + s.dx * face), s.y);
+  }
+
+  for (const b of boxes) drawBox(b, dt);
+
+  parts = parts.filter(p => (p.age += dt) < p.life);
+  for (const p of parts) {
+    p.vx *= Math.exp(-1.5 * dt); p.vy = p.vy * Math.exp(-1.5 * dt) + 9 * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    ctx.fillStyle = rgb(p.col, (1 - p.age / p.life).toFixed(2)); put(p.c, p.x | 0, p.y | 0);
+  }
+
+  // bloom
+  ctx.globalCompositeOperation = "lighter";
+  glow(CX, STAR_TOP + 2.5, 12 * sp, [255, 205, 100], 0.36 * fk);
+  glow(CX, STAR_TOP + 2.3, 4.5, [255, 245, 215], 0.45 * sp * fk);
+  for (const p of P) {
+    if (p.vis !== T) continue;
+    if ((p.type === 2 || p.type === 3) && p.b > 0.35) glow(p.px - 0.5, p.py - 0.5, 2.6, p.type === 3 ? [255, 195, 80] : [255, 215, 140], 0.45 * p.b);
+  }
+  for (const p of parts) if (R() < 0.5) glow(p.x | 0, p.y | 0, 1.4, p.col, 0.25 * (1 - p.age / p.life));
+  ctx.globalCompositeOperation = "source-over";
+
+  for (const f of snow) {
+    f.y += f.sp * dt; f.x += Math.sin(T * 0.7 + f.ph) * 0.8 * dt;
+    if (f.y >= ROWS) { f.y = -1; f.x = R() * COLS; }
+    ctx.fillStyle = "rgba(240,244,255," + (0.35 + 0.5 * f.big).toFixed(2) + ")";
+    put(f.big > 0.8 ? "*" : ".", ((f.x % COLS) + COLS) % COLS | 0, f.y | 0);
+  }
+}
+function frame(ts){
+  requestAnimationFrame(frame);
+  if (window.letterOpen) return;   // the tree pauses while the letter is open
+  if (ts - last < 33) return;
+  const dt = Math.min(0.1, (ts - last) / 1000 || 0.033); last = ts; T += dt;
+  draw(dt);
+}
+resize();
+window.addEventListener("resize", resize);
+requestAnimationFrame(frame);
+}
+</script>
+<div id="letter" aria-hidden="true"><canvas></canvas><div class="wrap"><div class="paper"><button class="hide" type="button">hide &#10005;</button><h1></h1><div class="body"></div><button class="back">&#8592; back to the tree</button></div></div><button class="show" type="button">&#9993; show message</button></div>
+<canvas id="fx"></canvas>
+<script>
+{
+// ================= YOUR MESSAGE: edit this part =================
+const LETTER = {
+  title: "Dear Impana,",
+  body: [
+    "Your message to Impana goes here.",
+    "Each line in quotes becomes its own paragraph. Add as many as you like, with a comma after each one.",
+  ],
+  sign: "Love, HB",
+};
+const SCENE = "mysore";
+// =================================================================
+
+const letter = document.getElementById("letter"), lc = letter.querySelector("canvas"), vx = lc.getContext("2d");
+let lx;
+const fx = document.getElementById("fx"), fc = fx.getContext("2d");
+const back = letter.querySelector(".back"), R = Math.random;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+letter.querySelector("h1").textContent = LETTER.title;
+const body = letter.querySelector(".body");
+LETTER.body.forEach(t => { const p = document.createElement("p"); p.textContent = t; body.appendChild(p); });
+const sg = document.createElement("p"); sg.className = "sign"; sg.textContent = LETTER.sign; body.appendChild(sg);
+const paras = [...body.querySelectorAll("p")];
+const wrapEl = letter.querySelector(".wrap"), showBtn = letter.querySelector(".show");
+letter.querySelector(".hide").addEventListener("click", () => { wrapEl.classList.add("away"); showBtn.classList.add("in"); });
+showBtn.addEventListener("click", () => { wrapEl.classList.remove("away"); showBtn.classList.remove("in"); });
+
+// ---------- helpers ----------
+const NT = new Float32Array(512);
+for (let i = 0; i < 512; i++) NT[i] = R();
+function n1(x){ const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f), a = NT[i & 511], b = NT[(i + 1) & 511]; return a + (b - a) * u; }
+function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const rgb = (c, a = 1) => "rgba(" + (c[0] | 0) + "," + (c[1] | 0) + "," + (c[2] | 0) + "," + a + ")";
+function sprite(size, stops){
+  const c = document.createElement("canvas"); c.width = c.height = size;
+  const x = c.getContext("2d"), g = x.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  stops.forEach(([o, col]) => g.addColorStop(o, col)); x.fillStyle = g; x.fillRect(0, 0, size, size); return c;
+}
+const WARM = sprite(64, [[0, "rgba(255,210,130,0.95)"], [0.35, "rgba(255,170,80,0.45)"], [1, "rgba(255,130,50,0)"]]);
+const COOL = sprite(64, [[0, "rgba(170,230,255,0.95)"], [0.35, "rgba(110,190,255,0.4)"], [1, "rgba(80,150,255,0)"]]);
+function segPts(out, a, b, step, extra = {}){
+  const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / step));
+  for (let i = 0; i <= n; i++) out.push({x: a[0] + (b[0] - a[0]) * i / n, y: a[1] + (b[1] - a[1]) * i / n, ph: R() * 6.28, ...extra});
+}
+function polyPts(out, pts, step, extra){ for (let i = 0; i < pts.length - 1; i++) segPts(out, pts[i], pts[i + 1], step, extra); }
+
+// on tall phone screens the scene is zoomed out into the top 60%, above the message
+let W = 0, H = 0, still, scene = {};
+const stageH = () => H > W * 1.1 ? H * 0.6 : H;
+let SW = 0, SH = 0, sdpr = 1, cols = 0, rows = 0, cw = 9, chh = 15.75, sc, half, halfX, small, smallX, stars, flakes;
+const RAMP = " .,:;-~=+*xX#%@";
+
+// ---------- shared painting pieces ----------
+function moon(x, mx, my, r){
+  x.fillStyle = "rgb(245,238,210)"; x.beginPath(); x.arc(mx, my, r, 0, 6.283); x.fill();
+  x.globalCompositeOperation = "destination-out"; x.beginPath(); x.arc(mx + r * 0.45, my - r * 0.2, r * 0.9, 0, 6.283); x.fill();
+  x.globalCompositeOperation = "source-over";
+}
+function hill(x, x0, x1, base, peakX, peakY, col, seed){
+  x.fillStyle = col; x.beginPath(); x.moveTo(x0, H);
+  for (let xx = x0; xx <= x1; xx += 2) {
+    const d = Math.min(1, Math.abs(xx - peakX) / ((xx < peakX ? peakX - x0 : x1 - peakX) || 1));
+    x.lineTo(xx, base - (base - peakY) * Math.pow(Math.cos(d * Math.PI / 2), 1.4) + (n1(xx * 0.06 + seed) - 0.5) * (base - peakY) * 0.12);
+  }
+  x.lineTo(x1, H); x.closePath(); x.fill();
+}
+function onion(x, cx, base, w, h, col){
+  x.fillStyle = col; x.beginPath(); x.moveTo(cx - w / 2, base);
+  x.bezierCurveTo(cx - w * 0.78, base - h * 0.45, cx - w * 0.2, base - h * 0.72, cx, base - h);
+  x.bezierCurveTo(cx + w * 0.2, base - h * 0.72, cx + w * 0.78, base - h * 0.45, cx + w / 2, base);
+  x.closePath(); x.fill();
+  x.strokeStyle = col; x.lineWidth = 1; x.beginPath(); x.moveTo(cx, base - h); x.lineTo(cx, base - h * 1.25); x.stroke();
+}
+function onionPts(out, cx, base, w, h, step){
+  const pts = [];
+  const bz = (p0, p1, p2, p3, t) => { const u = 1 - t; return [u*u*u*p0[0] + 3*u*u*t*p1[0] + 3*u*t*t*p2[0] + t*t*t*p3[0], u*u*u*p0[1] + 3*u*u*t*p1[1] + 3*u*t*t*p2[1] + t*t*t*p3[1]]; };
+  const A = [cx - w / 2, base], B1 = [cx - w * 0.78, base - h * 0.45], B2 = [cx - w * 0.2, base - h * 0.72], T = [cx, base - h];
+  const C1 = [cx + w * 0.2, base - h * 0.72], C2 = [cx + w * 0.78, base - h * 0.45], E = [cx + w / 2, base];
+  for (let i = 0; i <= 10; i++) pts.push(bz(A, B1, B2, T, i / 10));
+  for (let i = 1; i <= 10; i++) pts.push(bz(T, C1, C2, E, i / 10));
+  polyPts(out, pts, step);
+}
+
+// ---------- Mysore: the palace in lights, Chamundi Hill, wind and power lines ----------
+function paintMysore(x, HS, rand){
+  const portrait = H > W * 1.1, m = Math.min(W, HS), gy = HS * 0.8;
+  scene.bulbs = []; scene.pathLights = []; scene.turbines = []; scene.cable = []; scene.temple = [];
+  moon(x, W * 0.86, HS * 0.1, m * 0.045);
+  // Chamundi Hill with its temple tower
+  const px = W * (portrait ? 0.8 : 0.78), py = HS * 0.4;
+  hill(x, W * 0.38, W * 1.05, gy, px, py, "#5a4f96", 3);
+  const gb = py + HS * 0.01, gw0 = m * 0.07;
+  for (let k = 0; k < 5; k++) {
+    const w = gw0 * (1 - k * 0.17), y0 = gb - k * m * 0.018;
+    x.fillStyle = "rgb(" + (200 - k * 6) + "," + (160 - k * 5) + ",115)"; x.fillRect(px - w / 2, y0 - m * 0.018, w, m * 0.018);
+    segPts(scene.temple, [px - w / 2, y0 - m * 0.018], [px + w / 2, y0 - m * 0.018], 2.2);
+  }
+  for (let i = 0; i < 26; i++) {                           // lights on the path up the hill
+    const f = i / 25, zig = Math.sin(f * 14) * W * 0.03;
+    scene.pathLights.push({x: W * 0.55 + (px - W * 0.55) * f + zig * (1 - f), y: gy - (gy - gb) * f * 0.98, ph: R() * 6.28});
+  }
+  // the left hills with wind turbines
+  const lpx = W * 0.16, lpy = HS * (portrait ? 0.5 : 0.52);
+  hill(x, -W * 0.05, W * 0.55, gy, lpx, lpy, "#4e4890", 9);
+  const tH = m * 0.16;
+  [[0.07, 0.9], [0.18, 1.1], [0.3, 0.85]].forEach(([f, s]) => {
+    const tx = W * f, ty = lpy + Math.abs(W * f - lpx) * 0.18 + HS * 0.015, hy = ty - tH * s;
+    x.strokeStyle = "rgb(220,225,245)"; x.lineWidth = Math.max(2.6, m * 0.012); x.beginPath(); x.moveTo(tx, ty); x.lineTo(tx, hy); x.stroke();
+    scene.turbines.push({x: tx, y: hy, L: tH * s * 0.55, a: R() * 6.28, sp: 0.9 + R() * 0.5});
+  });
+  // the palace
+  const P = portrait ? W * 0.86 : Math.min(W * 0.56, HS * 1.2), c = W * 0.5, top = gy - P * 0.24, plat = gy - P * 0.035;
+  const glow = x.createRadialGradient(c, top, 0, c, top, P * 0.9);
+  glow.addColorStop(0, "rgba(255,170,80,0.35)"); glow.addColorStop(1, "rgba(255,140,60,0)");
+  x.fillStyle = glow; x.fillRect(c - P, top - P * 0.9, P * 2, P * 1.4);
+  x.fillStyle = "rgb(100,78,55)"; x.fillRect(c - P * 0.53, plat, P * 1.06, gy - plat);
+  const sgd = x.createLinearGradient(0, top, 0, plat);
+  sgd.addColorStop(0, "rgb(165,128,85)"); sgd.addColorStop(1, "rgb(120,92,62)");
+  x.fillStyle = sgd; x.fillRect(c - P / 2, top, P, plat - top);
+  const B = scene.bulbs, st = 2.4;
+  polyPts(B, [[c - P * 0.53, plat], [c + P * 0.53, plat]], st);
+  polyPts(B, [[c - P / 2, plat], [c - P / 2, top], [c + P / 2, top], [c + P / 2, plat]], st);
+  const n = 11, aw = P / n, ah = (plat - top) * 0.5;
+  for (let i = 0; i < n; i++) {                            // lit arches
+    const ax = c - P / 2 + i * aw + aw * 0.22, w = aw * 0.56, ay = plat - ah;
+    x.fillStyle = "rgb(235,165,80)"; x.beginPath(); x.moveTo(ax, plat); x.lineTo(ax, ay + w / 2); x.arc(ax + w / 2, ay + w / 2, w / 2, Math.PI, 0); x.lineTo(ax + w, plat); x.closePath(); x.fill();
+    const arc = []; for (let k = 0; k <= 6; k++) { const a = Math.PI + Math.PI * k / 6; arc.push([ax + w / 2 + Math.cos(a) * w / 2, ay + w / 2 + Math.sin(a) * w / 2]); }
+    polyPts(B, [[ax, plat], [ax, ay + w / 2], ...arc, [ax + w, plat]], st * 1.3);
+    x.fillStyle = "rgb(225,150,70)"; x.fillRect(ax + w * 0.2, top + (plat - top) * 0.12, w * 0.6, (plat - top) * 0.18);
+  }
+  const tower = (tx, tw, ttop, dw, dh) => {
+    x.fillStyle = sgd; x.fillRect(tx - tw / 2, ttop, tw, top - ttop + 1);
+    polyPts(B, [[tx - tw / 2, top], [tx - tw / 2, ttop], [tx + tw / 2, ttop], [tx + tw / 2, top]], st);
+    onion(x, tx, ttop, dw, dh, "rgb(205,160,80)"); onionPts(B, tx, ttop, dw, dh, st);
+    segPts(B, [tx, ttop - dh], [tx, ttop - dh * 1.25], st);
+  };
+  tower(c, P * 0.17, top - P * 0.16, P * 0.19, P * 0.15);
+  [-1, 1].forEach(s => { tower(c + s * P * 0.31, P * 0.075, top - P * 0.09, P * 0.09, P * 0.075); tower(c + s * P * 0.47, P * 0.06, top - P * 0.05, P * 0.07, P * 0.06); });
+  // power lines from the turbines down to the palace
+  const t0 = scene.turbines[2], pyl = [[W * 0.36, gy - m * 0.12], [W * (portrait ? 0.2 : 0.43), gy - m * 0.08]];
+  if (!portrait) pyl.reverse();
+  const anchors = [[t0.x, t0.y + m * 0.04], ...pyl.sort((a, b) => a[0] - b[0]), [c - P * 0.47, top - P * 0.02]];
+  pyl.forEach(([qx, qy]) => {
+    x.strokeStyle = "rgb(185,190,220)"; x.lineWidth = 2;
+    const hh = gy - qy, w = hh * 0.22;
+    x.beginPath(); x.moveTo(qx - w, gy); x.lineTo(qx, qy); x.lineTo(qx + w, gy); x.moveTo(qx - w * 0.9, qy + hh * 0.12); x.lineTo(qx + w * 0.9, qy + hh * 0.12);
+    for (let k = 1; k < 5; k++) { const y1 = qy + hh * k / 5, w1 = w * k / 5; x.moveTo(qx - w1, y1); x.lineTo(qx + w1 * 0.8, y1 + hh / 5); }
+    x.stroke();
+  });
+  anchors.sort((a, b) => a[0] - b[0]);
+  for (let i = 0; i < anchors.length - 1; i++) {
+    const a = anchors[i], b = anchors[i + 1];
+    for (let k = 0; k <= 30; k++) { const f = k / 30; scene.cable.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f + Math.sin(f * Math.PI) * m * 0.03]); }
+  }
+  x.strokeStyle = "rgba(190,195,225,0.95)"; x.lineWidth = 1.8; x.beginPath(); scene.cable.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.stroke();
+  // palace grounds and coconut palms
+  const gg = x.createLinearGradient(0, gy, 0, H);
+  gg.addColorStop(0, "rgb(70,52,50)"); gg.addColorStop(1, "rgb(20,18,30)");
+  x.fillStyle = gg; x.fillRect(0, gy, W, H - gy);
+  const palm = (bx, by, h, lean) => {
+    x.strokeStyle = "rgb(125,100,75)"; x.lineWidth = Math.max(1.5, m * 0.012);
+    x.beginPath(); x.moveTo(bx, by); x.quadraticCurveTo(bx + lean * 0.3, by - h * 0.5, bx + lean, by - h); x.stroke();
+    x.strokeStyle = "rgb(70,140,90)"; x.lineWidth = Math.max(1.2, m * 0.007);
+    for (let k = 0; k < 8; k++) {
+      const a = -Math.PI / 2 + (k - 3.5) * 0.42, L = h * 0.32;
+      const ex = bx + lean + Math.cos(a) * L, ey = by - h + Math.sin(a) * L * 0.5 + L * 0.35;
+      x.beginPath(); x.moveTo(bx + lean, by - h); x.quadraticCurveTo(bx + lean + Math.cos(a) * L * 0.6, by - h + Math.sin(a) * L * 0.5 - L * 0.15, ex, ey); x.stroke();
+    }
+  };
+  palm(W * 0.06, H * 0.02 + gy + HS * 0.08, HS * 0.34, W * 0.03);
+  palm(W * 0.95, gy + HS * 0.08, HS * 0.3, -W * 0.03);
+  if (!portrait) { palm(W * 0.15, gy + HS * 0.06, HS * 0.22, W * 0.02); palm(W * 0.86, gy + HS * 0.07, HS * 0.24, -W * 0.02); }
+  scene.pulses = Array.from({length: 4}, (_, i) => i / 4);
+}
+function animMysore(t, dt){
+  const x = lx, m = Math.min(W, stageH());
+  for (const tb of scene.turbines) {                       // turning blades
+    tb.a += tb.sp * dt;
+    x.strokeStyle = "rgb(240,244,255)"; x.lineWidth = Math.max(2.4, m * 0.011); x.beginPath();
+    for (let k = 0; k < 3; k++) { const a = tb.a + k * 2.094; x.moveTo(tb.x, tb.y); x.lineTo(tb.x + Math.cos(a) * tb.L, tb.y + Math.sin(a) * tb.L); }
+    x.stroke();
+    if (Math.sin(t * 3 + tb.x) > 0.2) { x.fillStyle = "rgb(255,60,50)"; x.fillRect(tb.x - 1, tb.y - 1, 2.2, 2.2); }
+  }
+  const cab = scene.cable;                                 // pulses of power travelling to the palace
+  for (let i = 0; i < scene.pulses.length; i++) {
+    scene.pulses[i] = (scene.pulses[i] + dt * 0.12) % 1;
+    for (let k = 0; k < 4; k++) {
+      const p = cab[Math.max(0, Math.floor((scene.pulses[i] - k * 0.006) * (cab.length - 1)))];
+      x.globalAlpha = 1 - k * 0.22; x.fillStyle = "rgb(255,230,140)"; x.fillRect(p[0] - 2.2, p[1] - 2.2, 4.4, 4.4);
+    }
+  }
+  x.globalAlpha = 1;
+  for (const b of scene.bulbs) {                           // palace bulbs, with a slow wave of brightness
+    const k = 0.62 + 0.25 * Math.sin(t * 3 + b.ph) + 0.25 * Math.max(0, Math.sin(t * 1.6 - b.x * 0.04));
+    x.fillStyle = rgb([255, 205 + 40 * Math.min(1, k), 110 + 90 * Math.min(1, k) * 0.5], Math.min(1, k)); x.fillRect(b.x - 0.9, b.y - 0.9, 1.9, 1.9);
+  }
+  for (const b of scene.temple) { x.fillStyle = rgb([255, 215, 130], 0.6 + 0.4 * Math.sin(t * 2 + b.ph)); x.fillRect(b.x - 0.8, b.y - 0.8, 1.6, 1.6); }
+  for (const b of scene.pathLights) { x.globalAlpha = 0.5 + 0.5 * Math.sin(t * 2.5 + b.ph); x.drawImage(WARM, b.x - 3, b.y - 3, 6, 6); }
+  x.globalAlpha = 1;
+}
+
+// ---------- Bhopal: the Upper Lake, the mosque on the skyline, boats, a satellite ----------
+function paintBhopal(x, HS, rand){
+  const portrait = H > W * 1.1, m = Math.min(W, HS), gy = HS * 0.62;
+  scene.gy = gy; scene.bulbs = []; scene.windows = []; scene.shore = [];
+  moon(x, W * 0.86, HS * 0.1, m * 0.045);
+  hill(x, -W * 0.05, W * 0.6, gy, W * 0.22, HS * 0.44, "#4a4d92", 5);
+  hill(x, W * 0.45, W * 1.05, gy, W * 0.8, HS * 0.4, "#454a8e", 17);
+  // radio dish on the right hill
+  const dx = W * 0.8, dy = HS * 0.4 + HS * 0.01, dr = m * 0.05;
+  x.strokeStyle = "rgb(170,180,215)"; x.lineWidth = Math.max(1.2, m * 0.006);
+  x.beginPath(); x.moveTo(dx, dy); x.lineTo(dx, dy - dr * 0.9); x.stroke();
+  x.fillStyle = "rgb(190,200,230)"; x.beginPath(); x.ellipse(dx - dr * 0.1, dy - dr * 1.3, dr, dr * 0.45, -0.6, 0, Math.PI); x.fill();
+  x.beginPath(); x.moveTo(dx - dr * 0.1, dy - dr * 1.3); x.lineTo(dx + dr * 0.35, dy - dr * 2); x.stroke();
+  scene.dish = {x: dx + dr * 0.35, y: dy - dr * 2};
+  // city along the far shore
+  for (let bx = 0; bx < W; ) {
+    const bw = m * (0.025 + rand() * 0.04), bh = HS * (0.02 + rand() * 0.07);
+    x.fillStyle = "rgb(" + (60 + rand() * 20 | 0) + "," + (58 + rand() * 15 | 0) + ",105)"; x.fillRect(bx, gy - bh, bw, bh);
+    for (let wy = gy - bh + 2; wy < gy - 2; wy += 3) for (let wx = bx + 1.5; wx < bx + bw - 1; wx += 3) if (rand() < 0.45) scene.windows.push({x: wx, y: wy, ph: rand() * 6.28, on: rand() < 0.85});
+    bx += bw + rand() * 3;
+  }
+  // the mosque: a pink hall, three domes and two tall minarets
+  const M = portrait ? W * 0.62 : Math.min(W * 0.36, HS * 0.75), c = W * (portrait ? 0.42 : 0.36), top = gy - M * 0.17;
+  const glow = x.createRadialGradient(c, top, 0, c, top, M * 0.8);
+  glow.addColorStop(0, "rgba(255,180,200,0.25)"); glow.addColorStop(1, "rgba(255,160,190,0)");
+  x.fillStyle = glow; x.fillRect(c - M, top - M, M * 2, M * 1.3);
+  x.fillStyle = "rgb(185,115,135)"; x.fillRect(c - M * 0.36, top, M * 0.72, gy - top);
+  const B = scene.bulbs, st = 2.4;
+  polyPts(B, [[c - M * 0.36, gy], [c - M * 0.36, top], [c + M * 0.36, top], [c + M * 0.36, gy]], st);
+  for (let i = 0; i < 7; i++) {
+    const ax = c - M * 0.33 + i * M * 0.095, w = M * 0.05, ay = gy - (gy - top) * 0.6;
+    x.fillStyle = "rgb(240,190,150)"; x.beginPath(); x.moveTo(ax, gy); x.lineTo(ax, ay + w / 2); x.arc(ax + w / 2, ay + w / 2, w / 2, Math.PI, 0); x.lineTo(ax + w, gy); x.closePath(); x.fill();
+  }
+  [[0, M * 0.2, M * 0.17], [-M * 0.2, M * 0.13, M * 0.11], [M * 0.2, M * 0.13, M * 0.11]].forEach(([o, w, h]) => {
+    x.fillStyle = "rgb(185,115,135)"; x.fillRect(c + o - w * 0.42, top - h * 0.18, w * 0.84, h * 0.18 + 1);
+    onion(x, c + o, top - h * 0.18, w, h, "rgb(215,150,165)"); onionPts(B, c + o, top - h * 0.18, w, h, st);
+  });
+  [-1, 1].forEach(s => {
+    const mx = c + s * M * 0.43, mw = M * 0.045, mt = gy - M * 0.62;
+    x.fillStyle = "rgb(195,125,145)"; x.fillRect(mx - mw / 2, mt, mw, gy - mt);
+    for (const f of [0.3, 0.55, 0.8]) { const yb = gy - (gy - mt) * f; x.fillRect(mx - mw * 0.9, yb, mw * 1.8, 2); segPts(B, [mx - mw * 0.9, yb], [mx + mw * 0.9, yb], st); }
+    onion(x, mx, mt, mw * 1.5, mw * 1.8, "rgb(220,160,175)"); onionPts(B, mx, mt, mw * 1.5, mw * 1.8, st);
+    polyPts(B, [[mx - mw / 2, gy], [mx - mw / 2, mt], [mx + mw / 2, mt], [mx + mw / 2, gy]], st * 1.2);
+  });
+  for (let sx = 1; sx < W; sx += 3) scene.shore.push({x: sx, y: gy - 0.5, ph: R() * 6.28, warm: R() < 0.7});
+  const lg = x.createLinearGradient(0, gy, 0, H);
+  lg.addColorStop(0, "rgb(30,42,90)"); lg.addColorStop(1, "rgb(10,14,36)");
+  x.fillStyle = lg; x.fillRect(0, gy, W, H - gy);
+  scene.boats = Array.from({length: portrait ? 3 : 4}, (_, i) => ({x: R() * W, y: gy + (H - gy) * (0.12 + i * 0.16) * (portrait ? 0.55 : 0.9), v: (R() < 0.5 ? -1 : 1) * (2 + R() * 3), s: m * (0.055 + i * 0.012)}));
+}
+function animBhopal(t, dt){
+  const x = lx, gy = scene.gy, m = Math.min(W, stageH());
+  for (const w of scene.windows) if (w.on) { x.fillStyle = rgb([255, 205, 130], 0.6 + 0.4 * Math.sin(t * 0.7 + w.ph)); x.fillRect(w.x, w.y, 1.4, 1.4); }
+  for (const b of scene.bulbs) { x.fillStyle = rgb([255, 235, 215], 0.65 + 0.35 * Math.sin(t * 2.5 + b.ph)); x.fillRect(b.x - 0.8, b.y - 0.8, 1.7, 1.7); }
+  for (const s of scene.shore) { x.fillStyle = s.warm ? rgb([255, 205, 120], 0.7 + 0.3 * Math.sin(t * 3 + s.ph)) : rgb([210, 230, 255], 0.8); x.fillRect(s.x - 0.8, s.y - 1, 1.7, 1.7); }
+  if (Math.sin(t * 2.2) > 0.3) { x.fillStyle = "rgb(255,70,60)"; x.fillRect(scene.dish.x - 1, scene.dish.y - 1, 2.2, 2.2); }
+  // satellite crossing the sky
+  const sp = ((t * 0.025) % 1.3) - 0.15, sx = W * sp, sy = stageH() * (0.08 + 0.12 * Math.sin(sp * Math.PI));
+  x.fillStyle = "rgb(110,160,240)"; x.fillRect(sx - 6, sy - 1, 4, 2.4); x.fillRect(sx + 2, sy - 1, 4, 2.4);
+  x.fillStyle = "rgb(230,235,250)"; x.fillRect(sx - 1.8, sy - 1.8, 3.6, 3.6);
+  if (Math.sin(t * 6) > 0.4) { x.globalCompositeOperation = "lighter"; x.drawImage(COOL, sx - 5, sy - 5, 10, 10); x.globalCompositeOperation = "source-over"; }
+  // the lake: a rippling reflection of everything above the shore
+  x.globalAlpha = 0.5;
+  for (let y = Math.ceil(gy); y < H; y++) {
+    const d = y - gy, src = gy - 1 - d * 0.9;
+    if (src < 0) break;
+    const off = Math.sin(y * 0.35 + t * 1.6) * (0.6 + d * 0.04);
+    x.drawImage(sc, 0, src, W, 1, off, y, W, 1);
+  }
+  x.globalAlpha = 1;
+  for (const b of scene.boats) {                           // lantern boats
+    b.x += b.v * dt; if (b.x < -20) b.x = W + 20; if (b.x > W + 20) b.x = -20;
+    const s = b.s, bob = Math.sin(t * 1.5 + b.x * 0.1) * 0.6;
+    x.fillStyle = "rgb(185,140,100)"; x.beginPath(); x.moveTo(b.x - s, b.y + bob); x.lineTo(b.x + s, b.y + bob); x.lineTo(b.x + s * 0.7, b.y + s * 0.3 + bob); x.lineTo(b.x - s * 0.7, b.y + s * 0.3 + bob); x.closePath(); x.fill();
+    x.fillRect(b.x - 0.5, b.y - s * 0.6 + bob, 1, s * 0.6);
+    x.globalCompositeOperation = "lighter"; x.globalAlpha = 0.9;
+    x.drawImage(WARM, b.x - s * 0.5, b.y - s * 0.9 + bob, s, s);
+    for (let k = 1; k < 8; k++) { x.globalAlpha = 0.45 * (1 - k / 8); x.drawImage(WARM, b.x - s * 0.25 + Math.sin(t * 3 + k) * 1.2, b.y + s * 0.3 + k * s * 0.22 + bob, s * 0.5, s * 0.3); }
+    x.globalAlpha = 1; x.globalCompositeOperation = "source-over";
+  }
+}
+
+// ---------- the LSE constellation and the network of stars (drawn as characters) ----------
+function plot(c0, r0, c1, r1, ch, col){
+  const n = Math.max(Math.abs(c1 - c0), Math.abs(r1 - r0)) | 0;
+  if (!ch) { const dc = c1 - c0, dr = (r1 - r0) * 1.75; ch = Math.abs(dr) < Math.abs(dc) * 0.45 ? "-" : Math.abs(dc) < Math.abs(dr) * 0.45 ? "|" : dc * dr > 0 ? "\\" : "/"; }
+  vx.fillStyle = col;
+  for (let i = 1; i < n; i++) { const c = Math.round(c0 + (c1 - c0) * i / n), r = Math.round(r0 + (r1 - r0) * i / n); vx.fillText(ch, (c + 0.5) * cw, (r + 0.55) * chh); }
+}
+function constellation(t){
+  const portrait = SH > SW * 1.1, s = portrait ? 0.95 : 1;
+  const centred = portrait || SCENE === "mysore";
+  const ox = centred ? Math.round(cols / 2 - 8 * s * 1.4) : Math.round(cols * 0.05) + 1, oy = 2;
+  const P = [[0, 3], [8, 0], [16, 3], [8, 6], [4, 4.6], [4, 8.5], [12, 8.5], [12, 4.6], [14, 3.6], [14.6, 8.2]].map(([a, b]) => [ox + a * s * 1.4, oy + b * s]);
+  const E = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [8, 9]];
+  for (const [a, b] of E) plot(P[a][0], P[a][1], P[b][0], P[b][1], null, "rgba(255,215,140,0.85)");
+  plot(ox + 8 * s * 1.4, oy + 3 * s, P[8][0], P[8][1], null, "rgba(255,215,140,0.85)");
+  P.forEach(([c, r], i) => { const tw = 0.6 + 0.4 * Math.sin(t * 2 + i); vx.fillStyle = "rgba(255,235,180," + tw.toFixed(2) + ")"; vx.fillText(i === 9 ? "*" : "+", (Math.round(c) + 0.5) * cw, (Math.round(r) + 0.55) * chh); });
+  const motto = "rerum cognoscere causas", mc = Math.round(ox + 8 * s * 1.4 - motto.length / 2), mr = Math.round(oy + 10.5 * s);
+  vx.fillStyle = "rgba(255,220,150,0.75)";
+  const m0 = Math.max(0, Math.min(cols - motto.length, mc));
+  [...motto].forEach((ch, i) => vx.fillText(ch, (m0 + i + 0.5) * cw, (mr + 0.55) * chh));
+}
+let net = null;
+function network(t){
+  if (!net) {
+    const pts = [[0.62, 0.08], [0.74, 0.04], [0.86, 0.12], [0.7, 0.18], [0.82, 0.24], [0.94, 0.06], [0.58, 0.22]];
+    net = {n: pts, e: [[0, 1], [1, 2], [0, 3], [3, 4], [2, 4], [1, 5], [3, 6], [2, 5]]};
+  }
+  const sr = stageH() / H, P = net.n.map(([a, b]) => [a * cols, b * rows * sr / 0.6 * 0.6 + 1]);
+  for (const [a, b] of net.e) plot(P[a][0], P[a][1], P[b][0], P[b][1], ".", "rgba(120,200,255,0.4)");
+  net.e.forEach(([a, b], i) => {
+    const f = (t * 0.35 + i * 0.37) % 1, c = Math.round(P[a][0] + (P[b][0] - P[a][0]) * f), r = Math.round(P[a][1] + (P[b][1] - P[a][1]) * f);
+    vx.fillStyle = "rgba(170,235,255,0.95)"; vx.fillText("*", (c + 0.5) * cw, (r + 0.55) * chh);
+  });
+  P.forEach(([c, r], i) => { vx.fillStyle = "rgba(190,235,255," + (0.6 + 0.4 * Math.sin(t * 3 + i)).toFixed(2) + ")"; vx.fillText("o", (Math.round(c) + 0.5) * cw, (Math.round(r) + 0.55) * chh); });
+}
+
+// ---------- sizes ----------
+function paintStill(){
+  still = document.createElement("canvas"); still.width = W; still.height = H;
+  const x = still.getContext("2d"), HS = stageH(), rand = rng(11);
+  if (SCENE === "mysore") paintMysore(x, HS, rand); else paintBhopal(x, HS, rand);
+}
+function size(){
+  sdpr = Math.min(2, window.devicePixelRatio || 1); SW = innerWidth; SH = innerHeight;
+  for (const c of [lc, fx]) { c.width = SW * sdpr; c.height = SH * sdpr; }
+  vx.setTransform(sdpr, 0, 0, sdpr, 0, 0); fc.setTransform(sdpr, 0, 0, sdpr, 0, 0);
+  cw = SW < 520 ? 7 : 9; chh = cw * 1.75;
+  cols = Math.ceil(SW / cw); rows = Math.ceil(SH / chh);
+  W = cols * 4; H = rows * 7;
+  sc = document.createElement("canvas"); sc.width = W; sc.height = H; lx = sc.getContext("2d");
+  half = document.createElement("canvas"); half.width = cols * 2; half.height = rows * 2; halfX = half.getContext("2d");
+  small = document.createElement("canvas"); small.width = cols; small.height = rows; smallX = small.getContext("2d", {willReadFrequently: true});
+  stars = Array.from({length: Math.round(cols * rows * 0.035)}, () => ({c: (R() * cols) | 0, r: (R() * rows * (stageH() / H) * 0.6) | 0, ph: R() * 6.28, sp: 0.5 + R() * 2.2, ch: R() < 0.75 ? "." : R() < 0.6 ? "+" : "*"}));
+  flakes = Array.from({length: Math.round(cols * rows / 45)}, () => ({x: R() * cols, y: R() * rows, z: R(), ph: R() * 6.28}));
+  net = null; paintStill();
+}
+size(); addEventListener("resize", size);
+
+// ---------- each frame ----------
+let running = false, lt = 0;
+function drawScene(ts){
+  if (!running) return;
+  requestAnimationFrame(drawScene);
+  if (ts - lt < 33) return;
+  const t = ts / 1000, dt = Math.min(0.06, (ts - lt) / 1000 || 0.033); lt = ts;
+  const HS = stageH(), sky = lx.createLinearGradient(0, 0, 0, HS * 0.8);
+  if (SCENE === "mysore") { sky.addColorStop(0, "#060a24"); sky.addColorStop(0.55, "#191543"); sky.addColorStop(1, "#5a2e52"); }
+  else { sky.addColorStop(0, "#050a22"); sky.addColorStop(0.55, "#13224e"); sky.addColorStop(1, "#33447a"); }
+  lx.fillStyle = sky; lx.fillRect(0, 0, W, H);
+  lx.drawImage(still, 0, 0);
+  if (SCENE === "mysore") animMysore(t, dt); else animBhopal(t, dt);
+
+  // turn the painting into coloured ASCII
+  halfX.imageSmoothingEnabled = true; smallX.imageSmoothingEnabled = true;
+  halfX.drawImage(sc, 0, 0, cols * 2, rows * 2);
+  smallX.drawImage(half, 0, 0, cols, rows);
+  const px = smallX.getImageData(0, 0, cols, rows).data;
+  vx.fillStyle = "#03040c"; vx.fillRect(0, 0, SW, SH);
+  vx.globalAlpha = 0.24; vx.imageSmoothingEnabled = true; vx.drawImage(small, 0, 0, cols * cw, rows * chh); vx.globalAlpha = 1;
+  vx.font = (chh * 0.9).toFixed(1) + "px Menlo, Consolas, 'DejaVu Sans Mono', 'Courier New', monospace";
+  vx.textAlign = "center"; vx.textBaseline = "middle";
+  const lum = new Float32Array(cols * rows);
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const k = r * cols + c, i = k * 4, rr = px[i], gg = px[i + 1], bb = px[i + 2];
+    const L = (0.2126 * rr + 0.7152 * gg + 0.0722 * bb) / 255; lum[k] = L;
+    const ci = Math.floor(Math.pow(L, 0.85) * (RAMP.length - 0.01));
+    if (ci <= 0 || (ci <= 1 && L < 0.2)) continue;
+    vx.fillStyle = "rgb(" + Math.min(255, rr * 1.3 + 25 | 0) + "," + Math.min(255, gg * 1.3 + 25 | 0) + "," + Math.min(255, bb * 1.3 + 30 | 0) + ")";
+    vx.fillText(RAMP[ci], (c + 0.5) * cw, (r + 0.55) * chh);
+  }
+  for (const s of stars) {
+    if (lum[s.r * cols + s.c] > 0.2) continue;
+    const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * s.sp + s.ph));
+    vx.fillStyle = "rgba(235,238,255," + tw.toFixed(2) + ")"; vx.fillText(s.ch, (s.c + 0.5) * cw, (s.r + 0.55) * chh);
+  }
+  if (SCENE === "bhopal") network(t);
+  for (const f of flakes) {
+    f.y += (1 + f.z * 2.6) * dt; f.x += Math.sin(t * 0.8 + f.ph) * (0.4 + f.z * 0.8) * dt;
+    if (f.y >= rows) { f.y = -1; f.x = R() * cols; }
+    vx.fillStyle = "rgba(245,248,255," + (0.35 + f.z * 0.45).toFixed(2) + ")";
+    vx.fillText(f.z > 0.75 ? "*" : ".", ((((f.x % cols) + cols) % cols) | 0) * cw + cw / 2, (f.y | 0) * chh + chh * 0.55);
+  }
+}
+
+// ---------- opening and closing the letter ----------
+const timers = [];
+function openLetter(){
+  letter.classList.add("on"); letter.setAttribute("aria-hidden", "false"); window.letterOpen = true;
+  document.body.style.overflow = "hidden";
+  if (!running) { running = true; lt = 0; requestAnimationFrame(drawScene); }
+  paras.forEach((p, i) => timers.push(setTimeout(() => p.classList.add("in"), 900 + i * 800)));
+  timers.push(setTimeout(() => back.classList.add("in"), 900 + paras.length * 800));
+}
+back.addEventListener("click", () => {
+  letter.style.opacity = "0";
+  setTimeout(() => {
+    letter.classList.remove("on"); letter.setAttribute("aria-hidden", "true"); letter.style.opacity = "";
+    running = false; window.letterOpen = false; document.body.style.overflow = "";
+    timers.splice(0).forEach(clearTimeout);
+    paras.forEach(p => p.classList.remove("in")); back.classList.remove("in"); wrapEl.classList.remove("away"); showBtn.classList.remove("in");
+  }, 600);
+});
+
+// ---------- the shooting star ----------
+let sparks = [], fxBusy = false;
+function drawSparks(dt){
+  sparks = sparks.filter(p => (p.age += dt) < p.life);
+  for (const p of sparks) {
+    p.vy += 60 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+    const a = 1 - p.age / p.life;
+    fc.fillStyle = "rgba(255," + (220 + 35 * a | 0) + ",160," + a.toFixed(2) + ")";
+    fc.beginPath(); fc.arc(p.x, p.y, p.r * a + 0.4, 0, 6.283); fc.fill();
+  }
+}
+function shootingStar(){
+  if (fxBusy) return; fxBusy = true;
+  const dur = 1600, x0 = -0.1 * SW, y0 = 0.1 * SH, x1 = 1.1 * SW, y1 = 0.6 * SH;
+  const ang = Math.atan2(y1 - y0, x1 - x0), L = Math.min(420, SW * 0.55), full = Math.hypot(SW * 1.25, SH * 1.1);
+  let start = 0, prev = 0, opened = false;
+  function step(ts){
+    if (!start) start = prev = ts;
+    const dt = Math.min(0.05, (ts - prev) / 1000); prev = ts;
+    const k = Math.min(1, (ts - start) / dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    const hx = x0 + (x1 - x0) * e, hy = y0 + (y1 - y0) * e;
+    fc.clearRect(0, 0, SW, SH);
+    if (k < 1) {
+      const tx = hx - Math.cos(ang) * L, ty = hy - Math.sin(ang) * L;
+      const tg = fc.createLinearGradient(tx, ty, hx, hy);
+      tg.addColorStop(0, "rgba(255,210,120,0)"); tg.addColorStop(1, "rgba(255,250,230,0.95)");
+      fc.strokeStyle = tg; fc.lineCap = "round";
+      fc.lineWidth = 6; fc.globalAlpha = 0.35; fc.beginPath(); fc.moveTo(tx, ty); fc.lineTo(hx, hy); fc.stroke();
+      fc.lineWidth = 2.5; fc.globalAlpha = 1; fc.beginPath(); fc.moveTo(tx, ty); fc.lineTo(hx, hy); fc.stroke();
+      const hg = fc.createRadialGradient(hx, hy, 0, hx, hy, 70);
+      hg.addColorStop(0, "rgba(255,255,255,1)"); hg.addColorStop(0.12, "rgba(255,240,190,0.95)"); hg.addColorStop(1, "rgba(255,200,90,0)");
+      fc.fillStyle = hg; fc.fillRect(hx - 70, hy - 70, 140, 140);
+      for (let i = 0; i < 7; i++) sparks.push({x: hx, y: hy, vx: (R() - 0.5) * 90 - Math.cos(ang) * 70, vy: (R() - 0.5) * 90 - Math.sin(ang) * 40,
+                                               r: 1 + R() * 2.2, life: 0.6 + R() * 0.9, age: 0});
+    }
+    drawSparks(dt);
+    if (k > 0.25) {
+      if (!opened) { opened = true; openLetter(); }
+      const clip = "circle(" + (full * Math.min(1, (k - 0.25) / 0.75)).toFixed(0) + "px at " + hx.toFixed(0) + "px " + hy.toFixed(0) + "px)";
+      letter.style.clipPath = clip; letter.style.webkitClipPath = clip;
+    }
+    if (k < 1 || sparks.length) requestAnimationFrame(step);
+    else { fc.clearRect(0, 0, SW, SH); fxBusy = false; }
+    if (k >= 1) { letter.style.clipPath = "none"; letter.style.webkitClipPath = "none"; }
+  }
+  requestAnimationFrame(step);
+}
+document.querySelector("#xtree .open").addEventListener("click", e => {
+  e.stopPropagation();
+  if (window.closeCard) window.closeCard();
+  shootingStar();
+});
+}
+</script>
+
+
+
+
+</body>
+</html>
